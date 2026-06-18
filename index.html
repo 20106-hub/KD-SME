@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KD GMP 실사 대비 시스템</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Calibri', 'Malgun Gothic', Arial, sans-serif; background: #F0F4F8; min-height: 100vh; }
+
+  .header { background: #1565C0; color: #FFF; padding: 18px 32px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .header h1 { font-size: 20px; font-weight: bold; }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  .admin-btn { background: rgba(255,255,255,0.2); color: #FFF; border: 1px solid rgba(255,255,255,0.4); padding: 7px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .admin-btn:hover { background: rgba(255,255,255,0.3); }
+  .admin-btn.active { background: #FFF; color: #1565C0; font-weight: bold; }
+
+  .search-section { background: #1565C0; padding: 32px; text-align: center; }
+  .search-box { max-width: 600px; margin: 0 auto; position: relative; }
+  .search-box input { width: 100%; padding: 16px 56px 16px 20px; border-radius: 30px; border: none; font-size: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); outline: none; font-family: 'Calibri', 'Malgun Gothic', Arial, sans-serif; }
+  .search-box button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #1565C0; color: #FFF; border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-size: 18px; }
+  .search-hint { color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 10px; }
+
+  .main { max-width: 1100px; margin: 32px auto; padding: 0 16px; }
+
+  .section-title { font-size: 16px; font-weight: bold; color: #1565C0; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .section-title .count { background: #E3F2FD; color: #1565C0; padding: 2px 10px; border-radius: 12px; font-size: 13px; }
+
+  .person-summary { background: #FFF; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-left: 4px solid #1565C0; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .person-summary-name { font-size: 16px; font-weight: bold; color: #1565C0; margin-right: 8px; }
+  .person-summary-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .summary-badge { padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: bold; }
+  .summary-badge-sme { background: #E3F2FD; color: #1565C0; }
+  .summary-badge-backup { background: #E8F5E9; color: #2E7D32; }
+  .summary-badge-worker { background: #FFF3E0; color: #E65100; }
+
+  .category-home { margin-bottom: 32px; }
+  .category-home-title { font-size: 15px; font-weight: bold; color: #555; margin-bottom: 14px; }
+  .category-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .category-card { background: #FFF; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer; transition: all 0.2s; text-align: center; border-top: 4px solid #1565C0; }
+  .category-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.13); background: #E3F2FD; }
+  .category-card-icon { font-size: 28px; margin-bottom: 8px; }
+  .category-card-name { font-size: 14px; font-weight: bold; color: #1565C0; }
+
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-bottom: 32px; }
+  .card { background: #FFF; border-radius: 10px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer; transition: all 0.2s; border-left: 4px solid #1565C0; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+  .card.inspection { border-left-color: #6A1B9A; }
+  .card-category { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .card-title { font-size: 15px; font-weight: bold; color: #222; margin-bottom: 8px; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .badge { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+  .badge-sme { background: #E3F2FD; color: #1565C0; }
+  .badge-backup { background: #E8F5E9; color: #2E7D32; }
+  .badge-worker { background: #FFF3E0; color: #E65100; }
+  .badge-count { background: #F3E5F5; color: #6A1B9A; }
+  .badge-year { background: #FFF8E1; color: #F57F17; }
+  .badge-org { background: #FCE4EC; color: #C62828; }
+
+  .back-btn { display: inline-flex; align-items: center; gap: 6px; background: #E3F2FD; color: #1565C0; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-size: 13px; font-weight: bold; margin-bottom: 18px; font-family: 'Calibri', 'Malgun Gothic', Arial, sans-serif; }
+  .back-btn:hover { background: #BBDEFB; }
+
+  .empty { text-align: center; color: #999; padding: 48px; font-size: 14px; }
+  .empty .icon { font-size: 48px; margin-bottom: 12px; }
+
+.modal-bg { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+.modal-bg.show { display: flex; }
+.modal { background: #FFF; border-radius: 12px; width: 90vw; max-width: 90vw; height: 90vh; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+.modal-header { background: #1565C0; color: #FFF; padding: 20px 28px; border-radius: 12px 12px 0 0; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; }
+.modal-header.inspection { background: #6A1B9A; }
+.modal-header h3 { font-size: 17px; }
+.modal-close { background: none; border: none; color: #FFF; font-size: 24px; cursor: pointer; }
+.modal-body { padding: 28px; }
+.modal-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.qna-item { background: #F8F9FA; border-radius: 8px; padding: 18px; margin-bottom: 12px; border-left: 3px solid #1565C0; }
+.qna-item.inspection { border-left-color: #6A1B9A; }
+.qna-q { font-weight: bold; color: #1565C0; margin-bottom: 8px; font-size: 15px; }
+.qna-q.inspection { color: #6A1B9A; }
+.qna-a { color: #333; font-size: 14px; line-height: 1.7; margin-bottom: 8px; }
+.qna-sop { font-size: 12px; color: #888; background: #E3F2FD; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-top: 4px; }
+.qna-review { font-size: 13px; color: #E65100; background: #FFF3E0; padding: 8px 12px; border-radius: 4px; margin-top: 8px; line-height: 1.6; }
+.sop-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.divider { border: none; border-top: 1px solid #EEE; margin: 16px 0; }
+
+
+  .admin-panel { display: none; background: #FFF; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); margin-bottom: 24px; overflow: hidden; }
+  .admin-panel.show { display: block; }
+  .admin-tabs { display: flex; background: #F5F5F5; border-bottom: 1px solid #E0E0E0; overflow-x: auto; }
+  .admin-tab { padding: 12px 20px; cursor: pointer; font-size: 13px; font-weight: bold; color: #666; border: none; background: none; white-space: nowrap; font-family: 'Calibri', 'Malgun Gothic', Arial, sans-serif; }
+  .admin-tab.active { color: #1565C0; border-bottom: 2px solid #1565C0; background: #FFF; }
+  .admin-content { padding: 20px; }
+  .admin-section { display: none; }
+  .admin-section.active { display: block; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; font-weight: bold; color: #444; margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid #DDD; border-radius: 6px;
+    font-size: 13px; font-family: 'Calibri', 'Malgun Gothic', Arial, sans-serif; outline: none;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #1565C0; }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 9px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; font-family: 'Calibri', 'Malgun Gothic', Arial, sans-serif; }
+  .btn-primary { background: #1565C0; color: #FFF; }
+  .btn-primary:hover { background: #1976D2; }
+  .btn-danger { background: #C62828; color: #FFF; }
+  .btn-danger:hover { background: #D32F2F; }
+  .btn-secondary { background: #F5F5F5; color: #444; border: 1px solid #DDD; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-add-sop { background: #E8EAF6; color: #283593; border: 1px dashed #9FA8DA; font-size: 12px; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 6px; display: inline-block; font-family: 'Calibri', 'Malgun Gothic', Arial, sans-serif; }
+  .btn-add-sop:hover { background: #C5CAE9; }
+  .btn-add-person { background: #E8F5E9; color: #2E7D32; border: 1px dashed #A5D6A7; font-size: 12px; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 6px; display: inline-block; font-family: 'Calibri', 'Malgun Gothic', Arial, sans-serif; }
+  .btn-add-person:hover { background: #C8E6C9; }
+
+  .person-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .person-row input { flex: 1; }
+  .btn-remove-row { background: none; border: none; color: #C62828; font-size: 18px; cursor: pointer; padding: 0 4px; line-height: 1; flex-shrink: 0; }
+  .btn-remove-row:hover { color: #D32F2F; }
+
+  .sop-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; position: relative; }
+  .sop-row input { flex: 1; }
+  .sop-row-num { flex: 0 0 160px !important; }
+  .sop-label { font-size: 13px; font-weight: bold; color: #444; margin-bottom: 6px; }
+  .sop-suggest { display: none; position: absolute; top: 100%; left: 0; background: #FFF; border: 1px solid #DDD; border-radius: 6px; z-index: 100; max-height: 180px; overflow-y: auto; min-width: 320px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+  .sop-suggest-item { padding: 8px 12px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #F0F0F0; }
+  .sop-suggest-item:hover { background: #E3F2FD; }
+  .sop-name-auto { background: #F0F4F8 !important; }
+
+  .admin-list { margin-top: 16px; }
+  .admin-list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #F8F9FA; border-radius: 6px; margin-bottom: 6px; font-size: 13px; }
+  .admin-list-item-info { flex: 1; }
+  .admin-list-item-actions { display: flex; gap: 6px; }
+
+  .login-modal { max-width: 360px; }
+  .login-modal .modal-body { padding: 28px; }
+
+/* 이모지 선택기 */
+.emoji-picker-wrap { position: relative; display: inline-block; }
+.emoji-preview-btn { font-size: 28px; width: 52px; height: 52px; border: 2px dashed #BBDEFB; border-radius: 10px; background: #F8FBFF; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.2s; }
+.emoji-preview-btn:hover { border-color: #1565C0; background: #E3F2FD; }
+.emoji-picker-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #FFF; border: 1px solid #DDD; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,0.15); z-index: 300; padding: 16px; width: 420px; }
+.emoji-picker-popup.show { display: block; }
+.emoji-picker-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; max-height: 300px; overflow-y: auto; }
+.emoji-picker-item { font-size: 26px; text-align: center; cursor: pointer; padding: 6px; border-radius: 6px; transition: background 0.15s; }
+.emoji-picker-item:hover { background: #E3F2FD; }
+.emoji-input-row { display: flex; gap: 10px; align-items: flex-end; }
+.emoji-input-row .form-group { flex: 1; margin-bottom: 0; }
+
+
+  @media (max-width: 600px) {
+    .header { padding: 14px 16px; }
+    .search-section { padding: 20px 16px; }
+    .form-row { grid-template-columns: 1fr; }
+    .card-grid { grid-template-columns: 1fr; }
+    .category-card-grid { grid-template-columns: repeat(2, 1fr); }
+    .sop-row { flex-wrap: wrap; }
+    .sop-row-num { flex: 0 0 100% !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔬 KD GMP 실사 대비 시스템</h1>
+  <div class="header-right">
+    <span id="admin-label" style="font-size:13px;opacity:0.8;display:none;">관리자 모드</span>
+    <button class="admin-btn" id="admin-toggle-btn" onclick="toggleAdmin()">🔐 관리자</button>
+  </div>
+</div>
+
+<div class="search-section">
+  <div class="search-box">
+    <input type="text" id="search-input" placeholder="키워드, SOP 번호, 이름으로 검색..." onkeydown="if(event.key==='Enter')doSearch()">
+    <button onclick="doSearch()">🔍</button>
+  </div>
+  <div class="search-hint">예) 홍길동 · LC01-P018 · OOS · 미생물 · 안정성</div>
+</div>
+
+<div class="main">
+  <div class="admin-panel" id="admin-panel">
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="switchAdminTab('category')">📁 대분류</button>
+      <button class="admin-tab" onclick="switchAdminTab('subitem')">📋 세부항목</button>
+      <button class="admin-tab" onclick="switchAdminTab('qna')">❓ 예상질문</button>
+      <button class="admin-tab" onclick="switchAdminTab('inspection')">📜 과거실사</button>
+      <button class="admin-tab" onclick="switchAdminTab('sop')">📄 SOP 관리</button>
+    </div>
+    <div class="admin-content">
+
+      <!-- 대분류 관리 -->
+      <div class="admin-section active" id="admin-category">
+        <div class="emoji-input-row" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label>대분류 이름</label>
+            <input type="text" id="cat-name" placeholder="예: QC 시험운영">
+          </div>
+          <div>
+            <label style="display:block;font-size:13px;font-weight:bold;color:#444;margin-bottom:6px;">아이콘</label>
+            <div class="emoji-picker-wrap">
+              <div class="emoji-preview-btn" id="cat-icon-preview" onclick="toggleEmojiPicker('cat-emoji-popup')">📁</div>
+              <div class="emoji-picker-popup" id="cat-emoji-popup">
+                <div class="emoji-picker-grid" id="cat-emoji-grid"></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:flex-end;padding-bottom:2px;">
+            <button class="btn btn-primary" onclick="addCategory()">+ 추가</button>
+          </div>
+        </div>
+        <input type="hidden" id="cat-icon-value" value="📁">
+        <div class="admin-list" id="cat-list"></div>
+      </div>
+
+      <!-- 세부항목 관리 -->
+      <div class="admin-section" id="admin-subitem">
+        <div class="form-row">
+          <div class="form-group">
+            <label>대분류 선택</label>
+            <select id="sub-cat-select"></select>
+          </div>
+          <div class="form-group">
+            <label>세부항목 이름</label>
+            <input type="text" id="sub-name" placeholder="예: QC 시험공통">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>SME</label>
+          <input type="text" id="sub-sme" placeholder="이름 입력">
+        </div>
+        <div class="form-group">
+          <label>BACKUP</label>
+          <div id="backup-rows"></div>
+          <button type="button" class="btn-add-person" onclick="addPersonRow('backup-rows','backup-person')">+ BACKUP 추가</button>
+        </div>
+        <div class="form-group">
+          <label>실무자</label>
+          <div id="worker-rows"></div>
+          <button type="button" class="btn-add-person" onclick="addPersonRow('worker-rows','worker-person')">+ 실무자 추가</button>
+        </div>
+        <div class="form-group">
+          <label>업무 설명</label>
+          <input type="text" id="sub-desc" placeholder="간단한 업무 설명">
+        </div>
+        <button class="btn btn-primary" onclick="addSubItem()">+ 세부항목 추가</button>
+        <div class="admin-list" id="sub-list"></div>
+      </div>
+
+      <!-- 예상질문 관리 -->
+      <div class="admin-section" id="admin-qna">
+        <div class="form-row">
+          <div class="form-group">
+            <label>대분류 선택</label>
+            <select id="qna-cat-select" onchange="loadSubForQna()"></select>
+          </div>
+          <div class="form-group">
+            <label>세부항목 선택</label>
+            <select id="qna-sub-select" onchange="loadQnaList()"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>예상 질문</label>
+          <textarea id="qna-question" placeholder="예상 질문을 입력하세요"></textarea>
+        </div>
+        <div class="form-group">
+          <label>모범 답변</label>
+          <textarea id="qna-answer" placeholder="모범 답변을 입력하세요"></textarea>
+        </div>
+        <div class="form-group">
+          <label>실무자 검토사항</label>
+          <textarea id="qna-review" placeholder="이 답변을 위해 실무자가 검토해야 할 사항을 입력하세요"></textarea>
+        </div>
+        <div class="form-group">
+          <div class="sop-label">📄 근거 SOP</div>
+          <div id="sop-rows"></div>
+          <button type="button" class="btn-add-sop" onclick="addSopRow('sop-rows')">+ SOP 추가</button>
+        </div>
+        <div class="form-group">
+          <label>비고</label>
+          <input type="text" id="qna-note" placeholder="기타 메모">
+        </div>
+        <button class="btn btn-primary" onclick="addQna()">+ 예상질문 추가</button>
+        <div class="admin-list" id="qna-list"></div>
+      </div>
+
+      <!-- 과거실사 관리 -->
+      <div class="admin-section" id="admin-inspection">
+        <div class="form-row">
+          <div class="form-group">
+            <label>대분류 선택</label>
+            <select id="ins-cat-select" onchange="loadSubForIns()"></select>
+          </div>
+          <div class="form-group">
+            <label>세부항목 선택</label>
+            <select id="ins-sub-select" onchange="loadInsList()"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>실사 연도</label>
+            <input type="text" id="ins-year" placeholder="예: 2018">
+          </div>
+          <div class="form-group">
+            <label>실사 기관</label>
+            <input type="text" id="ins-org" placeholder="예: PMDA, FDA, MFDS">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>질문</label>
+          <textarea id="ins-question" placeholder="실사 당시 질문을 입력하세요"></textarea>
+        </div>
+        <div class="form-group">
+          <label>답변</label>
+          <textarea id="ins-answer" placeholder="답변 내용을 입력하세요"></textarea>
+        </div>
+        <div class="form-group">
+          <label>비고</label>
+          <input type="text" id="ins-note" placeholder="기타 메모">
+        </div>
+        <button class="btn btn-primary" onclick="addInspection()">+ 과거실사 추가</button>
+        <div class="admin-list" id="ins-list"></div>
+      </div>
+
+      <!-- SOP 관리 -->
+      <div class="admin-section" id="admin-sop">
+        <div class="form-row">
+          <div class="form-group">
+            <label>SOP 번호</label>
+            <input type="text" id="sop-num-input" placeholder="예: LC01-P018">
+          </div>
+          <div class="form-group">
+            <label>SOP 명칭</label>
+            <input type="text" id="sop-name-input" placeholder="예: 액체크로마토그래피 시험법">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addSopItem()">+ SOP 추가</button>
+        <div class="admin-list" id="sop-admin-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="result-area"></div>
+</div>
+
+<!-- DB1 모달 -->
+<div class="modal-bg" id="modal-qna">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-qna-title"></h3>
+      <button class="modal-close" onclick="closeModal('modal-qna')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-meta" id="modal-qna-meta"></div>
+      <hr class="divider">
+      <div id="modal-qna-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DB2 모달 -->
+<div class="modal-bg" id="modal-ins">
+  <div class="modal">
+    <div class="modal-header inspection">
+      <h3 id="modal-ins-title"></h3>
+      <button class="modal-close" onclick="closeModal('modal-ins')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-meta" id="modal-ins-meta"></div>
+      <hr class="divider">
+      <div id="modal-ins-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 관리자 로그인 모달 -->
+<div class="modal-bg" id="modal-login">
+  <div class="modal login-modal">
+    <div class="modal-header">
+      <h3>🔐 관리자 로그인</h3>
+      <button class="modal-close" onclick="closeModal('modal-login')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>관리자 비밀번호</label>
+        <input type="password" id="admin-pw" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter')checkAdminPw()">
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="checkAdminPw()">로그인</button>
+      <p id="login-error" style="color:#C62828;font-size:12px;margin-top:8px;display:none;">비밀번호가 올바르지 않습니다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 수정 모달 -->
+<div class="modal-bg" id="modal-edit">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="edit-modal-title">수정</h3>
+      <button class="modal-close" onclick="closeModal('modal-edit')">✕</button>
+    </div>
+    <div class="modal-body" id="edit-modal-body"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://mixfzzeqmvaponcwndba.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_WppraSL-zv3xLGhzjbh0MQ_zmakVu-j';
+const ADMIN_PASSWORD = '20106';
+
+const headers = {
+  'Content-Type': 'application/json',
+  'apikey': SUPABASE_KEY,
+  'Authorization': 'Bearer ' + SUPABASE_KEY
+};
+
+let isAdmin = false;
+let categories = [];
+let subItems = [];
+let sopList = [];
+
+// 이모지 목록
+const EMOJI_LIST = [
+  '📁','📂','📋','📄','📝','📊','📈','📉',
+  '🧪','⚗️','🔬','🧬','💊','🧫','🧲','🔭',
+  '🦠','🧪','🌡️','💉','🩺','🩻','🧴','🧹',
+  '🏭','🏗️','⚙️','🔧','🔩','🛠️','🔨','🪛',
+  '📦','🗂️','🗃️','🗄️','📌','📍','🔖','🏷️',
+  '✅','☑️','🔍','🔎','⚠️','🚨','💡','🔔',
+  '📚','📖','✏️','🖊️','📐','📏','🖥️','💻',
+  '👨‍🔬','👩‍🔬','👨‍🏫','👩‍🏫','🧑‍💼','👨‍💼','👩‍💼','🤝',
+  '🌿','🌱','🔵','🟢','🟡','🟠','🔴','⭐'
+];
+
+// ============================================================
+// 이모지 선택기
+// ============================================================
+function initEmojiPicker(gridId, previewId, hiddenId) {
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = EMOJI_LIST.map(e =>
+    `<div class="emoji-picker-item" onclick="selectEmoji('${e}','${previewId}','${hiddenId}','${gridId}')">${e}</div>`
+  ).join('');
+}
+
+function toggleEmojiPicker(popupId) {
+  const popup = document.getElementById(popupId);
+  const isShow = popup.classList.contains('show');
+  document.querySelectorAll('.emoji-picker-popup').forEach(p => p.classList.remove('show'));
+  if (!isShow) popup.classList.add('show');
+}
+
+function selectEmoji(emoji, previewId, hiddenId, gridId) {
+  document.getElementById(previewId).textContent = emoji;
+  document.getElementById(hiddenId).value = emoji;
+  const grid = document.getElementById(gridId);
+  if (grid) grid.closest('.emoji-picker-popup').classList.remove('show');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.emoji-picker-wrap')) {
+    document.querySelectorAll('.emoji-picker-popup').forEach(p => p.classList.remove('show'));
+  }
+  if (!e.target.closest('.sop-row')) {
+    document.querySelectorAll('.sop-suggest').forEach(s => s.style.display = 'none');
+  }
+});
+
+// ============================================================
+// 홈화면 대분류 카드
+// ============================================================
+async function loadHome() {
+  document.getElementById('search-input').value = '';
+  const resultArea = document.getElementById('result-area');
+  if (!categories.length) categories = await fetchData('category', 'order=sort_order.asc');
+  if (!categories.length) {
+    resultArea.innerHTML = '<div class="empty"><div class="icon">🔍</div><p>키워드, SOP 번호, 이름으로 검색해보세요</p></div>';
+    return;
+  }
+  let html = `<div class="category-home">
+    <div class="category-home-title">📂 대분류를 선택하면 관련 항목을 볼 수 있습니다</div>
+    <div class="category-card-grid">`;
+  categories.forEach((c) => {
+    html += `
+      <div class="category-card" onclick="searchByCategory('${escStr(c.name)}')">
+        <div class="category-card-icon">${c.icon || '📁'}</div>
+        <div class="category-card-name">${c.name}</div>
+      </div>`;
+  });
+  html += '</div></div>';
+  resultArea.innerHTML = html;
+}
+
+async function searchByCategory(catName) {
+  document.getElementById('search-input').value = catName;
+  await doSearch();
+}
+
+// ============================================================
+// 이름 검색 요약 계산
+// ============================================================
+function calcPersonSummary(kw) {
+  const kwLower = kw.toLowerCase();
+  let smeCount = 0, backupCount = 0, workerCount = 0;
+  let isPersonSearch = false;
+  subItems.forEach(s => {
+    const smeMatch = (s.sme || '').toLowerCase().includes(kwLower);
+    const backupMatch = parsePersons(s.backup).some(n => n.toLowerCase().includes(kwLower));
+    const workerMatch = parsePersons(s.worker).some(n => n.toLowerCase().includes(kwLower));
+    if (smeMatch) { smeCount++; isPersonSearch = true; }
+    if (backupMatch) { backupCount++; isPersonSearch = true; }
+    if (workerMatch) { workerCount++; isPersonSearch = true; }
+  });
+  if (!isPersonSearch) return null;
+  return { smeCount, backupCount, workerCount };
+}
+
+function getSubInfo(subItemId) {
+  const sub = subItems.find(s => s.id === subItemId);
+  return { sme: sub?.sme || '', backup: sub?.backup || '', worker: sub?.worker || '' };
+}
+
+// ============================================================
+// 인물 동적 행
+// ============================================================
+function initPersonRows() {
+  initRows('backup-rows', 'backup-person');
+  initRows('worker-rows', 'worker-person');
+}
+
+function initRows(containerId, className) {
+  const container = document.getElementById(containerId);
+  if (container) { container.innerHTML = ''; addPersonRow(containerId, className); }
+}
+
+function addPersonRow(containerId, className, value = '') {
+  const container = document.getElementById(containerId);
+  const div = document.createElement('div');
+  div.className = 'person-row';
+  div.innerHTML = `
+    <input type="text" class="${className}" placeholder="이름 입력">
+    <button type="button" class="btn-remove-row" onclick="removePersonRow(this,'${containerId}','${className}')">×</button>`;
+  div.querySelector('input').value = value;
+  container.appendChild(div);
+}
+
+function removePersonRow(btn, containerId, className) {
+  const rows = document.querySelectorAll(`#${containerId} .person-row`);
+  if (rows.length <= 1) { btn.closest('.person-row').querySelector('input').value = ''; return; }
+  btn.closest('.person-row').remove();
+}
+
+function getPersonValues(className) {
+  return [...document.querySelectorAll(`.${className}`)].map(i => i.value.trim()).filter(Boolean);
+}
+
+function parsePersons(str) {
+  return (str || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function renderPersonBadges(str, badgeClass, prefix) {
+  return parsePersons(str).map(name => `<span class="badge ${badgeClass}">${prefix}: ${name}</span>`).join('');
+}
+
+// ============================================================
+// SOP 동적 행 + 자동완성
+// ============================================================
+function initSopRows() {
+  const container = document.getElementById('sop-rows');
+  if (container) { container.innerHTML = ''; addSopRow('sop-rows'); }
+}
+
+function addSopRow(containerId, num = '', name = '') {
+  const container = document.getElementById(containerId);
+  const div = document.createElement('div');
+  div.className = 'sop-row';
+  div.innerHTML = `
+    <input type="text" class="sop-num sop-row-num" placeholder="SOP 번호 (예: LC01-P018)"
+      oninput="onSopNumInput(this)" autocomplete="off">
+    <input type="text" class="sop-name" placeholder="SOP 명칭 (번호 입력 시 자동완성)">
+    <button type="button" class="btn-remove-row" onclick="removeSopRow(this,'${containerId}')">×</button>
+    <div class="sop-suggest"></div>`;
+  div.querySelector('.sop-num').value = num;
+  const nameInput = div.querySelector('.sop-name');
+  nameInput.value = name;
+  if (name) { nameInput.readOnly = true; nameInput.classList.add('sop-name-auto'); }
+  container.appendChild(div);
+}
+
+function onSopNumInput(input) {
+  const val = input.value.trim();
+  const row = input.closest('.sop-row');
+  const nameInput = row.querySelector('.sop-name');
+  const suggest = row.querySelector('.sop-suggest');
+
+  if (!val) {
+    suggest.style.display = 'none';
+    nameInput.value = '';
+    nameInput.readOnly = false;
+    nameInput.classList.remove('sop-name-auto');
+    return;
+  }
+
+  const exact = sopList.find(s => s.sop_number.toLowerCase() === val.toLowerCase());
+  if (exact) {
+    nameInput.value = exact.sop_name;
+    nameInput.readOnly = true;
+    nameInput.classList.add('sop-name-auto');
+    suggest.style.display = 'none';
+    return;
+  }
+
+  nameInput.readOnly = false;
+  nameInput.classList.remove('sop-name-auto');
+  const matched = sopList.filter(s => s.sop_number.toLowerCase().includes(val.toLowerCase()));
+  if (matched.length > 0) {
+    suggest.innerHTML = matched.map(s => `
+      <div class="sop-suggest-item"
+        onmousedown="selectSop(this,'${escStr(s.sop_number)}','${escStr(s.sop_name)}')">
+        <span style="font-weight:bold;color:#1565C0;">${s.sop_number}</span>
+        <span style="color:#666;margin-left:8px;font-size:12px;">${s.sop_name}</span>
+      </div>`).join('');
+    suggest.style.display = 'block';
+  } else {
+    suggest.style.display = 'none';
+  }
+}
+
+function selectSop(el, num, name) {
+  const row = el.closest('.sop-row');
+  row.querySelector('.sop-num').value = num;
+  const nameInput = row.querySelector('.sop-name');
+  nameInput.value = name;
+  nameInput.readOnly = true;
+  nameInput.classList.add('sop-name-auto');
+  row.querySelector('.sop-suggest').style.display = 'none';
+}
+
+function removeSopRow(btn, containerId) {
+  const rows = document.querySelectorAll(`#${containerId} .sop-row`);
+  if (rows.length <= 1) {
+    btn.closest('.sop-row').querySelectorAll('input').forEach(i => {
+      i.value = ''; i.readOnly = false; i.classList.remove('sop-name-auto');
+    });
+    return;
+  }
+  btn.closest('.sop-row').remove();
+}
+
+function getSopData(containerId) {
+  const nums = [...document.querySelectorAll(`#${containerId} .sop-num`)].map(i => i.value.trim());
+  const names = [...document.querySelectorAll(`#${containerId} .sop-name`)].map(i => i.value.trim());
+  const pairs = nums.map((n, i) => ({ num: n, name: names[i] })).filter(p => p.num || p.name);
+  return { sop_number: pairs.map(p => p.num).join(','), sop_name: pairs.map(p => p.name).join(',') };
+}
+
+function parseSop(numStr, nameStr) {
+  const nums = (numStr || '').split(',').map(s => s.trim()).filter(Boolean);
+  const names = (nameStr || '').split(',').map(s => s.trim());
+  return nums.map((n, i) => ({ num: n, name: names[i] || '' }));
+}
+
+function renderSopBadges(numStr, nameStr) {
+  const sops = parseSop(numStr, nameStr);
+  if (!sops.length) return '';
+  return `<div class="sop-tags">${sops.map(s => `<span class="qna-sop">📄 ${s.num}${s.name ? ' ' + s.name : ''}</span>`).join('')}</div>`;
+}
+
+async function saveNewSops(containerId) {
+  const rows = document.querySelectorAll(`#${containerId} .sop-row`);
+  for (const row of rows) {
+    const num = row.querySelector('.sop-num').value.trim();
+    const name = row.querySelector('.sop-name').value.trim();
+    if (!num || !name) continue;
+    const exists = sopList.some(s => s.sop_number.toLowerCase() === num.toLowerCase());
+    if (!exists) {
+      const result = await insertData('sop', { sop_number: num, sop_name: name });
+      if (result && result[0]) sopList.push(result[0]);
+    }
+  }
+}
+
+// ============================================================
+// API 함수
+// ============================================================
+async function fetchData(table, params = '') {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`, { headers });
+    if (!res.ok) { console.error('API 오류:', res.status, await res.text()); return []; }
+    return res.json();
+  } catch(e) { console.error('fetch 오류:', e); return []; }
+}
+
+async function insertData(table, data) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+      method: 'POST', headers: { ...headers, 'Prefer': 'return=representation' }, body: JSON.stringify(data)
+    });
+    if (!res.ok) { alert('저장 중 오류가 발생했습니다: ' + await res.text()); return null; }
+    return res.json();
+  } catch(e) { console.error('insert 오류:', e); return null; }
+}
+
+async function updateData(table, id, data) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, {
+      method: 'PATCH', headers: { ...headers, 'Prefer': 'return=representation' }, body: JSON.stringify(data)
+    });
+    if (!res.ok) { console.error('update 오류:', await res.text()); return null; }
+    return res.json();
+  } catch(e) { console.error('update 오류:', e); return null; }
+}
+
+async function deleteData(table, id) {
+  try { await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, { method: 'DELETE', headers }); }
+  catch(e) { console.error('delete 오류:', e); }
+}
+
+async function loadSopList() {
+  sopList = await fetchData('sop', 'order=sop_number.asc');
+}
+
+// ============================================================
+// 관리자 로그인
+// ============================================================
+function toggleAdmin() {
+  if (isAdmin) {
+    isAdmin = false;
+    document.getElementById('admin-panel').classList.remove('show');
+    document.getElementById('admin-toggle-btn').classList.remove('active');
+    document.getElementById('admin-label').style.display = 'none';
+    loadHome();
+  } else {
+    document.getElementById('admin-pw').value = '';
+    document.getElementById('login-error').style.display = 'none';
+    document.getElementById('modal-login').classList.add('show');
+  }
+}
+
+function checkAdminPw() {
+  const pw = document.getElementById('admin-pw').value;
+  if (pw === ADMIN_PASSWORD) {
+    isAdmin = true;
+    closeModal('modal-login');
+    document.getElementById('admin-panel').classList.add('show');
+    document.getElementById('admin-toggle-btn').classList.add('active');
+    document.getElementById('admin-label').style.display = 'inline';
+    document.getElementById('result-area').innerHTML = '';
+    loadAdminData();
+    initPersonRows();
+    initSopRows();
+    initEmojiPicker('cat-emoji-grid', 'cat-icon-preview', 'cat-icon-value');
+  } else {
+    document.getElementById('login-error').style.display = 'block';
+  }
+}
+
+// ============================================================
+// 관리자 탭
+// ============================================================
+function switchAdminTab(tab) {
+  const tabs = ['category','subitem','qna','inspection','sop'];
+  document.querySelectorAll('.admin-tab').forEach((t, i) => t.classList.toggle('active', tabs[i] === tab));
+  document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('admin-' + tab).classList.add('active');
+  if (tab === 'sop') renderSopAdminList();
+}
+
+// ============================================================
+// 관리자 데이터 로드
+// ============================================================
+async function loadAdminData() {
+  categories = await fetchData('category', 'order=sort_order.asc');
+  subItems = await fetchData('sub_item', 'order=created_at.asc');
+  await loadSopList();
+  renderCatList();
+  renderSubList();
+  populateCatSelects();
+}
+
+function populateCatSelects() {
+  ['sub-cat-select','qna-cat-select','ins-cat-select'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="">대분류 선택</option>' +
+      categories.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('');
+  });
+}
+
+// ============================================================
+// 대분류 관리
+// ============================================================
+async function addCategory() {
+  const name = document.getElementById('cat-name').value.trim();
+  const icon = document.getElementById('cat-icon-value').value || '📁';
+  if (!name) return alert('대분류 이름을 입력하세요');
+  if (categories.some(c => c.name === name)) return alert('대분류명 중복입니다');
+  const result = await insertData('category', { name, icon, sort_order: categories.length });
+  if (result) {
+    document.getElementById('cat-name').value = '';
+    document.getElementById('cat-icon-value').value = '📁';
+    document.getElementById('cat-icon-preview').textContent = '📁';
+    await loadAdminData();
+  }
+}
+
+function renderCatList() {
+  const list = document.getElementById('cat-list');
+  if (!categories.length) { list.innerHTML = '<p style="color:#999;font-size:13px;margin-top:8px;">등록된 대분류가 없습니다.</p>'; return; }
+  list.innerHTML = categories.map(c => `
+    <div class="admin-list-item">
+      <div class="admin-list-item-info">
+        <span style="font-size:20px;margin-right:8px;">${c.icon || '📁'}</span>
+        <strong>${c.name}</strong>
+      </div>
+      <div class="admin-list-item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editCategory('${c.id}','${escStr(c.name)}','${c.icon||'📁'}')">수정</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCategory('${c.id}')">삭제</button>
+      </div>
+    </div>`).join('');
+}
+
+async function deleteCategory(id) {
+  if (!confirm('삭제하면 하위 세부항목도 모두 삭제됩니다. 계속하시겠습니까?')) return;
+  await deleteData('category', id); await loadAdminData();
+}
+
+function editCategory(id, name, icon) {
+  document.getElementById('edit-modal-title').textContent = '대분류 수정';
+  document.getElementById('edit-modal-body').innerHTML = `
+    <div class="emoji-input-row" style="margin-bottom:14px;">
+      <div class="form-group">
+        <label>대분류 이름</label>
+        <input type="text" id="edit-cat-name" value="${name}">
+      </div>
+      <div>
+        <label style="display:block;font-size:13px;font-weight:bold;color:#444;margin-bottom:6px;">아이콘</label>
+        <div class="emoji-picker-wrap">
+          <div class="emoji-preview-btn" id="edit-cat-icon-preview" onclick="toggleEmojiPicker('edit-cat-emoji-popup')">${icon}</div>
+          <div class="emoji-picker-popup" id="edit-cat-emoji-popup">
+            <div class="emoji-picker-grid" id="edit-cat-emoji-grid"></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:2px;">
+        <button class="btn btn-primary" onclick="saveCategory('${id}')">저장</button>
+      </div>
+    </div>
+    <input type="hidden" id="edit-cat-icon-value" value="${icon}">`;
+  initEmojiPicker('edit-cat-emoji-grid', 'edit-cat-icon-preview', 'edit-cat-icon-value');
+  document.getElementById('modal-edit').classList.add('show');
+}
+
+async function saveCategory(id) {
+  const name = document.getElementById('edit-cat-name').value.trim();
+  const icon = document.getElementById('edit-cat-icon-value').value || '📁';
+  if (!name) return alert('이름을 입력하세요');
+  if (categories.some(c => c.name === name && c.id !== id)) return alert('대분류명 중복입니다');
+  await updateData('category', id, { name, icon });
+  closeModal('modal-edit'); await loadAdminData();
+}
+
+// ============================================================
+// 세부항목 관리
+// ============================================================
+async function addSubItem() {
+  const catSel = document.getElementById('sub-cat-select');
+  const catId = catSel.value;
+  const catName = catSel.options[catSel.selectedIndex]?.dataset.name || '';
+  const name = document.getElementById('sub-name').value.trim();
+  const sme = document.getElementById('sub-sme').value.trim();
+  const backup = getPersonValues('backup-person').join(',');
+  const worker = getPersonValues('worker-person').join(',');
+  const desc = document.getElementById('sub-desc').value.trim();
+  if (!catId) return alert('대분류를 선택하세요');
+  if (!name) return alert('세부항목 이름을 입력하세요');
+  if (subItems.some(s => s.category_id === catId && s.name === name)) return alert('세부항목명 중복입니다');
+  const result = await insertData('sub_item', { category_id: catId, category_name: catName, name, sme, backup, worker, description: desc });
+  if (result) {
+    ['sub-name','sub-sme','sub-desc'].forEach(id => document.getElementById(id).value = '');
+    initPersonRows(); await loadAdminData();
+  }
+}
+
+function renderSubList() {
+  const list = document.getElementById('sub-list');
+  if (!subItems.length) { list.innerHTML = '<p style="color:#999;font-size:13px;margin-top:8px;">등록된 세부항목이 없습니다.</p>'; return; }
+  list.innerHTML = subItems.map(s => `
+    <div class="admin-list-item">
+      <div class="admin-list-item-info">
+        <span style="font-size:11px;color:#888;">${s.category_name}</span><br>
+        <strong>${s.name}</strong>
+        <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">
+          ${s.sme ? `<span class="badge badge-sme">SME: ${s.sme}</span>` : ''}
+          ${renderPersonBadges(s.backup,'badge-backup','BU')}
+          ${renderPersonBadges(s.worker,'badge-worker','실무자')}
+        </div>
+      </div>
+      <div class="admin-list-item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editSubItem('${s.id}','${s.category_id}','${escStr(s.name)}','${escStr(s.sme)}','${escStr(s.backup)}','${escStr(s.worker)}','${escStr(s.description)}')">수정</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSubItem('${s.id}')">삭제</button>
+      </div>
+    </div>`).join('');
+}
+
+async function deleteSubItem(id) {
+  if (!confirm('삭제하면 하위 예상질문도 모두 삭제됩니다. 계속하시겠습니까?')) return;
+  await deleteData('sub_item', id); await loadAdminData();
+}
+
+function editSubItem(id, catId, name, sme, backup, worker, desc) {
+  const backupList = parsePersons(backup);
+  const workerList = parsePersons(worker);
+  const makeRows = (list, className, containerId) =>
+    (list.length > 0 ? list : ['']).map(v => `
+      <div class="person-row">
+        <input type="text" class="${className}" value="${escStr(v)}" placeholder="이름 입력">
+        <button type="button" class="btn-remove-row" onclick="removePersonRow(this,'${containerId}','${className}')">×</button>
+      </div>`).join('');
+  document.getElementById('edit-modal-title').textContent = '세부항목 수정';
+  document.getElementById('edit-modal-body').innerHTML = `
+    <div class="form-group"><label>대분류</label>
+      <select id="edit-sub-cat">${categories.map(c=>`<option value="${c.id}" data-name="${c.name}" ${c.id===catId?'selected':''}>${c.name}</option>`).join('')}</select>
+    </div>
+    <div class="form-group"><label>세부항목 이름</label><input type="text" id="edit-sub-name" value="${name}"></div>
+    <div class="form-group"><label>SME</label><input type="text" id="edit-sub-sme" value="${sme}"></div>
+    <div class="form-group">
+      <label>BACKUP</label>
+      <div id="edit-backup-rows">${makeRows(backupList,'edit-backup-person','edit-backup-rows')}</div>
+      <button type="button" class="btn-add-person" onclick="addPersonRow('edit-backup-rows','edit-backup-person')">+ BACKUP 추가</button>
+    </div>
+    <div class="form-group">
+      <label>실무자</label>
+      <div id="edit-worker-rows">${makeRows(workerList,'edit-worker-person','edit-worker-rows')}</div>
+      <button type="button" class="btn-add-person" onclick="addPersonRow('edit-worker-rows','edit-worker-person')">+ 실무자 추가</button>
+    </div>
+    <div class="form-group"><label>업무 설명</label><input type="text" id="edit-sub-desc" value="${desc}"></div>
+    <button class="btn btn-primary" onclick="saveSubItem('${id}')">저장</button>`;
+  document.getElementById('modal-edit').classList.add('show');
+}
+
+async function saveSubItem(id) {
+  const catSel = document.getElementById('edit-sub-cat');
+  const catId = catSel.value;
+  const catName = catSel.options[catSel.selectedIndex]?.dataset.name || '';
+  const name = document.getElementById('edit-sub-name').value.trim();
+  const sme = document.getElementById('edit-sub-sme').value.trim();
+  const backup = getPersonValues('edit-backup-person').join(',');
+  const worker = getPersonValues('edit-worker-person').join(',');
+  const desc = document.getElementById('edit-sub-desc').value.trim();
+  if (subItems.some(s => s.category_id === catId && s.name === name && s.id !== id)) return alert('세부항목명 중복입니다');
+  await updateData('sub_item', id, { category_id: catId, category_name: catName, name, sme, backup, worker, description: desc });
+  closeModal('modal-edit'); await loadAdminData();
+}
+
+// ============================================================
+// 예상질문 관리
+// ============================================================
+async function loadSubForQna() {
+  const catId = document.getElementById('qna-cat-select').value;
+  const filtered = subItems.filter(s => s.category_id === catId);
+  document.getElementById('qna-sub-select').innerHTML =
+    '<option value="">세부항목 선택</option>' +
+    filtered.map(s => `<option value="${s.id}" data-name="${escStr(s.name)}" data-cat="${escStr(s.category_name)}">${s.name}</option>`).join('');
+  document.getElementById('qna-list').innerHTML = '';
+}
+
+async function addQna() {
+  const subSel = document.getElementById('qna-sub-select');
+  const subId = subSel.value;
+  const subOpt = subSel.options[subSel.selectedIndex];
+  if (!subId) return alert('세부항목을 선택하세요');
+  const question = document.getElementById('qna-question').value.trim();
+  if (!question) return alert('질문을 입력하세요');
+  const sopData = getSopData('sop-rows');
+  const subInfo = getSubInfo(subId);
+  await saveNewSops('sop-rows');
+  const result = await insertData('qna', {
+    sub_item_id: subId,
+    category_name: subOpt?.dataset.cat || '',
+    sub_item_name: subOpt?.dataset.name || '',
+    sme: subInfo.sme, backup: subInfo.backup, worker: subInfo.worker,
+    question,
+    answer: document.getElementById('qna-answer').value.trim(),
+    review_notes: document.getElementById('qna-review').value.trim(),
+    sop_number: sopData.sop_number, sop_name: sopData.sop_name,
+    note: document.getElementById('qna-note').value.trim()
+  });
+  if (result) {
+    ['qna-question','qna-answer','qna-review','qna-note'].forEach(id => document.getElementById(id).value = '');
+    initSopRows(); alert('예상질문이 추가되었습니다!'); loadQnaList();
+  }
+}
+
+async function loadQnaList() {
+  const subSel = document.getElementById('qna-sub-select');
+  const subId = subSel.value;
+  if (!subId) return;
+  const data = await fetchData('qna', `sub_item_id=eq.${subId}&order=created_at.asc`);
+  const list = document.getElementById('qna-list');
+  if (!data.length) { list.innerHTML = '<p style="color:#999;font-size:13px;margin-top:8px;">등록된 질문이 없습니다.</p>'; return; }
+  list.innerHTML = data.map(q => `
+    <div class="admin-list-item" style="flex-direction:column;align-items:flex-start;gap:6px;">
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:flex-start;">
+        <div style="font-size:13px;font-weight:bold;color:#1565C0;flex:1;">Q. ${q.question}</div>
+        <div style="display:flex;gap:4px;margin-left:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="editQna('${q.id}')">수정</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteQna('${q.id}')">삭제</button>
+        </div>
+      </div>
+      ${q.answer ? `<div style="font-size:12px;color:#444;">A. ${q.answer}</div>` : ''}
+      ${q.review_notes ? `<div style="font-size:12px;color:#E65100;">📋 검토사항: ${q.review_notes}</div>` : ''}
+      ${q.sop_number ? renderSopBadges(q.sop_number, q.sop_name) : ''}
+    </div>`).join('');
+}
+
+async function deleteQna(id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  await deleteData('qna', id); loadQnaList();
+}
+
+async function editQna(id) {
+  const data = await fetchData('qna', `id=eq.${id}`);
+  const q = data[0];
+  const sops = parseSop(q.sop_number, q.sop_name);
+  const sopRowsHtml = (sops.length > 0 ? sops : [{num:'',name:''}]).map(s => `
+    <div class="sop-row">
+      <input type="text" class="sop-num sop-row-num" placeholder="SOP 번호" value="${escStr(s.num)}"
+        oninput="onSopNumInput(this)" autocomplete="off">
+      <input type="text" class="sop-name" placeholder="SOP 명칭" value="${escStr(s.name)}"
+        ${s.num && sopList.some(sl => sl.sop_number === s.num) ? 'readonly' : ''}>
+      <button type="button" class="btn-remove-row" onclick="removeSopRow(this,'edit-sop-rows')">×</button>
+      <div class="sop-suggest"></div>
+    </div>`).join('');
+  const currentSub = subItems.find(s => s.id === q.sub_item_id);
+  const currentCatId = currentSub?.category_id || '';
+  const filteredSubs = subItems.filter(s => s.category_id === currentCatId);
+  document.getElementById('edit-modal-title').textContent = '예상질문 수정';
+  document.getElementById('edit-modal-body').innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label>대분류</label>
+        <select id="eq-cat" onchange="onEditCatChange('eq-cat','eq-sub')">
+          <option value="">선택</option>
+          ${categories.map(c=>`<option value="${c.id}" ${c.id===currentCatId?'selected':''}>${c.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>세부항목</label>
+        <select id="eq-sub">
+          <option value="">선택</option>
+          ${filteredSubs.map(s=>`<option value="${s.id}" data-name="${escStr(s.name)}" data-cat="${escStr(s.category_name)}" ${s.id===q.sub_item_id?'selected':''}>${s.name}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>예상 질문</label><textarea id="eq-q" style="min-height:80px">${q.question}</textarea></div>
+    <div class="form-group"><label>모범 답변</label><textarea id="eq-a" style="min-height:80px">${q.answer||''}</textarea></div>
+    <div class="form-group"><label>실무자 검토사항</label><textarea id="eq-review" style="min-height:80px">${q.review_notes||''}</textarea></div>
+    <div class="form-group">
+      <div class="sop-label">📄 근거 SOP</div>
+      <div id="edit-sop-rows">${sopRowsHtml}</div>
+      <button type="button" class="btn-add-sop" onclick="addSopRow('edit-sop-rows')">+ SOP 추가</button>
+    </div>
+    <div class="form-group"><label>비고</label><input type="text" id="eq-note" value="${q.note||''}"></div>
+    <button class="btn btn-primary" onclick="saveQna('${id}')">저장</button>`;
+  document.getElementById('modal-edit').classList.add('show');
+}
+
+function onEditCatChange(catSelId, subSelId) {
+  const catId = document.getElementById(catSelId).value;
+  const filtered = subItems.filter(s => s.category_id === catId);
+  document.getElementById(subSelId).innerHTML =
+    '<option value="">선택</option>' +
+    filtered.map(s=>`<option value="${s.id}" data-name="${escStr(s.name)}" data-cat="${escStr(s.category_name)}">${s.name}</option>`).join('');
+}
+
+async function saveQna(id) {
+  const subSel = document.getElementById('eq-sub');
+  const subId = subSel.value;
+  const subOpt = subSel.options[subSel.selectedIndex];
+  const subInfo = getSubInfo(subId);
+  const sopData = getSopData('edit-sop-rows');
+  await saveNewSops('edit-sop-rows');
+  await updateData('qna', id, {
+    sub_item_id: subId || null,
+    category_name: subOpt?.dataset.cat || '',
+    sub_item_name: subOpt?.dataset.name || '',
+    sme: subInfo.sme, backup: subInfo.backup, worker: subInfo.worker,
+    question: document.getElementById('eq-q').value.trim(),
+    answer: document.getElementById('eq-a').value.trim(),
+    review_notes: document.getElementById('eq-review').value.trim(),
+    sop_number: sopData.sop_number, sop_name: sopData.sop_name,
+    note: document.getElementById('eq-note').value.trim()
+  });
+  closeModal('modal-edit'); loadQnaList();
+}
+
+// ============================================================
+// SOP 관리 탭
+// ============================================================
+async function addSopItem() {
+  const num = document.getElementById('sop-num-input').value.trim();
+  const name = document.getElementById('sop-name-input').value.trim();
+  if (!num) return alert('SOP 번호를 입력하세요');
+  if (!name) return alert('SOP 명칭을 입력하세요');
+  if (sopList.some(s => s.sop_number.toLowerCase() === num.toLowerCase())) return alert('이미 등록된 SOP 번호입니다');
+  const result = await insertData('sop', { sop_number: num, sop_name: name });
+  if (result) {
+    document.getElementById('sop-num-input').value = '';
+    document.getElementById('sop-name-input').value = '';
+    await loadSopList();
+    renderSopAdminList();
+  }
+}
+
+function renderSopAdminList() {
+  const list = document.getElementById('sop-admin-list');
+  if (!sopList.length) { list.innerHTML = '<p style="color:#999;font-size:13px;margin-top:8px;">등록된 SOP가 없습니다.</p>'; return; }
+  list.innerHTML = sopList.map(s => `
+    <div class="admin-list-item">
+      <div class="admin-list-item-info">
+        <span style="font-weight:bold;color:#1565C0;">${s.sop_number}</span>
+        <span style="color:#444;margin-left:10px;">${s.sop_name}</span>
+      </div>
+      <div class="admin-list-item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editSopItem('${s.id}','${escStr(s.sop_number)}','${escStr(s.sop_name)}')">수정</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSopItem('${s.id}')">삭제</button>
+      </div>
+    </div>`).join('');
+}
+
+function editSopItem(id, num, name) {
+  document.getElementById('edit-modal-title').textContent = 'SOP 수정';
+  document.getElementById('edit-modal-body').innerHTML = `
+    <div class="form-group"><label>SOP 번호</label><input type="text" id="edit-sop-num" value="${num}"></div>
+    <div class="form-group"><label>SOP 명칭</label><input type="text" id="edit-sop-name" value="${name}"></div>
+    <button class="btn btn-primary" onclick="saveSopItem('${id}')">저장</button>`;
+  document.getElementById('modal-edit').classList.add('show');
+}
+
+async function saveSopItem(id) {
+  const num = document.getElementById('edit-sop-num').value.trim();
+  const name = document.getElementById('edit-sop-name').value.trim();
+  if (!num) return alert('SOP 번호를 입력하세요');
+  if (!name) return alert('SOP 명칭을 입력하세요');
+  await updateData('sop', id, { sop_number: num, sop_name: name });
+  closeModal('modal-edit');
+  await loadSopList();
+  renderSopAdminList();
+}
+
+async function deleteSopItem(id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  await deleteData('sop', id);
+  await loadSopList();
+  renderSopAdminList();
+}
+
+// ============================================================
+// 과거실사 관리
+// ============================================================
+async function loadSubForIns() {
+  const catId = document.getElementById('ins-cat-select').value;
+  const filtered = subItems.filter(s => s.category_id === catId);
+  document.getElementById('ins-sub-select').innerHTML =
+    '<option value="">세부항목 선택</option>' +
+    filtered.map(s=>`<option value="${s.id}" data-name="${escStr(s.name)}" data-cat="${escStr(s.category_name)}">${s.name}</option>`).join('');
+  document.getElementById('ins-list').innerHTML = '';
+}
+
+async function addInspection() {
+  const subSel = document.getElementById('ins-sub-select');
+  const subId = subSel.value;
+  const subOpt = subSel.options[subSel.selectedIndex];
+  if (!subId) return alert('세부항목을 선택하세요');
+  const question = document.getElementById('ins-question').value.trim();
+  if (!question) return alert('질문을 입력하세요');
+  const result = await insertData('inspection_history', {
+    sub_item_id: subId,
+    category_name: subOpt?.dataset.cat || '',
+    sub_item_name: subOpt?.dataset.name || '',
+    inspection_year: document.getElementById('ins-year').value.trim(),
+    inspection_org: document.getElementById('ins-org').value.trim(),
+    question, answer: document.getElementById('ins-answer').value.trim(),
+    note: document.getElementById('ins-note').value.trim()
+  });
+  if (result) {
+    ['ins-year','ins-org','ins-question','ins-answer','ins-note'].forEach(id => document.getElementById(id).value = '');
+    alert('과거실사 질문이 추가되었습니다!'); loadInsList();
+  }
+}
+
+async function loadInsList() {
+  const subSel = document.getElementById('ins-sub-select');
+  const subId = subSel.value;
+  if (!subId) return;
+  const data = await fetchData('inspection_history', `sub_item_id=eq.${subId}&order=inspection_year.desc`);
+  const list = document.getElementById('ins-list');
+  if (!data.length) { list.innerHTML = '<p style="color:#999;font-size:13px;margin-top:8px;">등록된 질문이 없습니다.</p>'; return; }
+  list.innerHTML = data.map(q => `
+    <div class="admin-list-item" style="flex-direction:column;align-items:flex-start;gap:6px;">
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <span class="badge badge-year">${q.inspection_year}</span>
+          <span class="badge badge-org">${q.inspection_org}</span>
+          <div style="font-size:13px;font-weight:bold;margin-top:4px;">Q. ${q.question}</div>
+        </div>
+        <div style="display:flex;gap:4px;margin-left:8px;">
+          <button class="btn btn-secondary btn-sm" onclick="editIns('${q.id}')">수정</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteIns('${q.id}')">삭제</button>
+        </div>
+      </div>
+      ${q.answer ? `<div style="font-size:12px;color:#444;">A. ${q.answer}</div>` : ''}
+    </div>`).join('');
+}
+
+async function deleteIns(id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  await deleteData('inspection_history', id); loadInsList();
+}
+
+async function editIns(id) {
+  const data = await fetchData('inspection_history', `id=eq.${id}`);
+  const q = data[0];
+  const currentSub = subItems.find(s => s.id === q.sub_item_id);
+  const currentCatId = currentSub?.category_id || '';
+  const filteredSubs = subItems.filter(s => s.category_id === currentCatId);
+  document.getElementById('edit-modal-title').textContent = '과거실사 수정';
+  document.getElementById('edit-modal-body').innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label>대분류</label>
+        <select id="ei-cat" onchange="onEditCatChange('ei-cat','ei-sub')">
+          <option value="">선택</option>
+          ${categories.map(c=>`<option value="${c.id}" ${c.id===currentCatId?'selected':''}>${c.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>세부항목</label>
+        <select id="ei-sub">
+          <option value="">선택</option>
+          ${filteredSubs.map(s=>`<option value="${s.id}" data-name="${escStr(s.name)}" data-cat="${escStr(s.category_name)}" ${s.id===q.sub_item_id?'selected':''}>${s.name}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>실사 연도</label><input type="text" id="ei-year" value="${q.inspection_year||''}"></div>
+      <div class="form-group"><label>실사 기관</label><input type="text" id="ei-org" value="${q.inspection_org||''}"></div>
+    </div>
+    <div class="form-group"><label>질문</label><textarea id="ei-q" style="min-height:80px">${q.question}</textarea></div>
+    <div class="form-group"><label>답변</label><textarea id="ei-a" style="min-height:80px">${q.answer||''}</textarea></div>
+    <div class="form-group"><label>비고</label><input type="text" id="ei-note" value="${q.note||''}"></div>
+    <button class="btn btn-primary" onclick="saveIns('${id}')">저장</button>`;
+  document.getElementById('modal-edit').classList.add('show');
+}
+
+async function saveIns(id) {
+  const subSel = document.getElementById('ei-sub');
+  const subOpt = subSel.options[subSel.selectedIndex];
+  await updateData('inspection_history', id, {
+    sub_item_id: subSel.value || null,
+    category_name: subOpt?.dataset.cat || '',
+    sub_item_name: subOpt?.dataset.name || '',
+    inspection_year: document.getElementById('ei-year').value.trim(),
+    inspection_org: document.getElementById('ei-org').value.trim(),
+    question: document.getElementById('ei-q').value.trim(),
+    answer: document.getElementById('ei-a').value.trim(),
+    note: document.getElementById('ei-note').value.trim()
+  });
+  closeModal('modal-edit'); loadInsList();
+}
+
+// ============================================================
+// 검색
+// ============================================================
+async function doSearch() {
+  const kw = document.getElementById('search-input').value.trim();
+  if (!kw) return alert('검색어를 입력하세요');
+  const resultArea = document.getElementById('result-area');
+  resultArea.innerHTML = '<div class="empty"><div class="icon">⏳</div><p>검색 중...</p></div>';
+  if (!subItems.length) subItems = await fetchData('sub_item', 'order=created_at.asc');
+  try {
+    const encoded = encodeURIComponent(`%${kw}%`);
+    const [subBySme, subByBackup, subByWorker, subByName, subByCat, subByDesc] = await Promise.all([
+      fetchData('sub_item', `sme=ilike.${encoded}`),
+      fetchData('sub_item', `backup=ilike.${encoded}`),
+      fetchData('sub_item', `worker=ilike.${encoded}`),
+      fetchData('sub_item', `name=ilike.${encoded}`),
+      fetchData('sub_item', `category_name=ilike.${encoded}`),
+      fetchData('sub_item', `description=ilike.${encoded}`)
+    ]);
+    const subMap = {};
+    [...subBySme,...subByBackup,...subByWorker,...subByName,...subByCat,...subByDesc]
+      .forEach(s => { if(s&&s.id) subMap[s.id]=s; });
+    Object.values(subMap).forEach(s => {
+      const idx = subItems.findIndex(si => si.id === s.id);
+      if (idx === -1) subItems.push(s); else subItems[idx] = s;
+    });
+    const matchedSubs = Object.values(subMap);
+    const matchedSubIds = matchedSubs.map(s => s.id);
+
+    const [qnaByQ,qnaByA,qnaBySopNum,qnaBySopName,qnaBySme,qnaByBackup,qnaByWorker,
+           qnaByCat,qnaBySub,qnaByReview,qnaByNote] = await Promise.all([
+      fetchData('qna', `question=ilike.${encoded}`),
+      fetchData('qna', `answer=ilike.${encoded}`),
+      fetchData('qna', `sop_number=ilike.${encoded}`),
+      fetchData('qna', `sop_name=ilike.${encoded}`),
+      fetchData('qna', `sme=ilike.${encoded}`),
+      fetchData('qna', `backup=ilike.${encoded}`),
+      fetchData('qna', `worker=ilike.${encoded}`),
+      fetchData('qna', `category_name=ilike.${encoded}`),
+      fetchData('qna', `sub_item_name=ilike.${encoded}`),
+      fetchData('qna', `review_notes=ilike.${encoded}`),
+      fetchData('qna', `note=ilike.${encoded}`)
+    ]);
+    let qnaBySubMatch = [];
+    for (const sid of matchedSubIds) {
+      const r = await fetchData('qna', `sub_item_id=eq.${sid}`);
+      qnaBySubMatch = [...qnaBySubMatch, ...r];
+    }
+    const qnaMap = {};
+    [...qnaByQ,...qnaByA,...qnaBySopNum,...qnaBySopName,...qnaBySme,...qnaByBackup,
+     ...qnaByWorker,...qnaByCat,...qnaBySub,...qnaByReview,...qnaByNote,...qnaBySubMatch]
+      .forEach(q => { if(q&&q.id) qnaMap[q.id]=q; });
+    const qnaResults = Object.values(qnaMap);
+
+    const [insByQ,insByA,insByOrg,insByYear,insByCat,insBySub,insByNote] = await Promise.all([
+      fetchData('inspection_history', `question=ilike.${encoded}`),
+      fetchData('inspection_history', `answer=ilike.${encoded}`),
+      fetchData('inspection_history', `inspection_org=ilike.${encoded}`),
+      fetchData('inspection_history', `inspection_year=ilike.${encoded}`),
+      fetchData('inspection_history', `category_name=ilike.${encoded}`),
+      fetchData('inspection_history', `sub_item_name=ilike.${encoded}`),
+      fetchData('inspection_history', `note=ilike.${encoded}`)
+    ]);
+    let insBySubMatch = [];
+    for (const sid of matchedSubIds) {
+      const r = await fetchData('inspection_history', `sub_item_id=eq.${sid}`);
+      insBySubMatch = [...insBySubMatch, ...r];
+    }
+    const insMap = {};
+    [...insByQ,...insByA,...insByOrg,...insByYear,...insByCat,...insBySub,...insByNote,...insBySubMatch]
+      .forEach(q => { if(q&&q.id) insMap[q.id]=q; });
+    const insResults = Object.values(insMap);
+
+    const qnaGrouped = groupBy(qnaResults, r => r.sub_item_id);
+    const insGrouped = groupByIns(insResults);
+    const qnaSubIds = new Set(qnaResults.map(q => q.sub_item_id));
+    const extraGroups = matchedSubs
+      .filter(s => !qnaSubIds.has(s.id))
+      .map(s => ({ info: { sub_item_id: s.id, category_name: s.category_name, sub_item_name: s.name }, items: [] }));
+
+    const summary = calcPersonSummary(kw);
+    renderResults(kw, [...qnaGrouped, ...extraGroups], insGrouped, summary);
+  } catch(e) {
+    console.error('검색 오류:', e);
+    resultArea.innerHTML = '<div class="empty"><div class="icon">⚠️</div><p>검색 중 오류가 발생했습니다.</p></div>';
+  }
+}
+
+function groupBy(arr, keyFn) {
+  const map = {};
+  arr.forEach(item => {
+    const key = keyFn(item);
+    if (!map[key]) map[key] = { info: item, items: [] };
+    map[key].items.push(item);
+  });
+  return Object.values(map);
+}
+
+function groupByIns(arr) {
+  const map = {};
+  arr.forEach(item => {
+    const key = item.sub_item_id + '_' + item.inspection_org + '_' + item.inspection_year;
+    if (!map[key]) map[key] = { info: item, items: [] };
+    map[key].items.push(item);
+  });
+  return Object.values(map);
+}
+
+// ============================================================
+// 결과 렌더링
+// ============================================================
+function renderResults(kw, qnaGroups, insGroups, summary) {
+  const resultArea = document.getElementById('result-area');
+  let html = `<button class="back-btn" onclick="loadHome()">← 대분류 목록으로</button>`;
+  if (summary) {
+    html += `
+      <div class="person-summary">
+        <span class="person-summary-name">👤 ${kw}</span>
+        <div class="person-summary-badges">
+          <span class="summary-badge summary-badge-sme">SME ${summary.smeCount}건</span>
+          <span class="summary-badge summary-badge-backup">BACKUP ${summary.backupCount}건</span>
+          <span class="summary-badge summary-badge-worker">실무자 ${summary.workerCount}건</span>
+        </div>
+      </div>`;
+  }
+  html += `<div class="section-title">📘 예상질문 <span class="count">${qnaGroups.length}건</span></div>`;
+  if (!qnaGroups.length) {
+    html += '<div class="empty" style="padding:24px;"><p>검색 결과가 없습니다.</p></div>';
+  } else {
+    html += '<div class="card-grid">';
+    qnaGroups.forEach(group => {
+      const info = group.info;
+      const subInfo = getSubInfo(info.sub_item_id);
+      const backupBadges = parsePersons(subInfo.backup).map(n => `<span class="badge badge-backup">BU: ${n}</span>`).join('');
+      const workerBadges = parsePersons(subInfo.worker).map(n => `<span class="badge badge-worker">실무자: ${n}</span>`).join('');
+      html += `
+        <div class="card" onclick='showQnaModal(${JSON.stringify(group)})'>
+          <div class="card-category">${info.category_name}</div>
+          <div class="card-title">${info.sub_item_name}</div>
+          <div class="card-meta">
+            ${subInfo.sme ? `<span class="badge badge-sme">SME: ${subInfo.sme}</span>` : ''}
+            ${backupBadges}${workerBadges}
+            ${group.items.length > 0
+              ? `<span class="badge badge-count">질문 ${group.items.length}건</span>`
+              : `<span class="badge" style="background:#F5F5F5;color:#999;">질문 미등록</span>`}
+          </div>
+        </div>`;
+    });
+    html += '</div>';
+  }
+  html += `<div class="section-title" style="margin-top:8px;">📙 과거실사정보 <span class="count">${insGroups.length}건</span></div>`;
+  if (!insGroups.length) {
+    html += '<div class="empty" style="padding:24px;"><p>검색 결과가 없습니다.</p></div>';
+  } else {
+    html += '<div class="card-grid">';
+    insGroups.forEach(group => {
+      const info = group.info;
+      html += `
+        <div class="card inspection" onclick='showInsModal(${JSON.stringify(group)})'>
+          <div class="card-category">${info.category_name}</div>
+          <div class="card-title">${info.sub_item_name}</div>
+          <div class="card-meta">
+            <span class="badge badge-year">${info.inspection_year}</span>
+            <span class="badge badge-org">${info.inspection_org}</span>
+            <span class="badge badge-count">질문 ${group.items.length}건</span>
+          </div>
+        </div>`;
+    });
+    html += '</div>';
+  }
+  resultArea.innerHTML = html;
+}
+
+// ============================================================
+// 모달
+// ============================================================
+function showQnaModal(group) {
+  const info = group.info;
+  const subInfo = getSubInfo(info.sub_item_id);
+  const backupBadges = parsePersons(subInfo.backup).map(n => `<span class="badge badge-backup">BACKUP: ${n}</span>`).join('');
+  const workerBadges = parsePersons(subInfo.worker).map(n => `<span class="badge badge-worker">실무자: ${n}</span>`).join('');
+  document.getElementById('modal-qna-title').textContent = `${info.category_name} > ${info.sub_item_name}`;
+  document.getElementById('modal-qna-meta').innerHTML =
+    `${subInfo.sme ? `<span class="badge badge-sme">SME: ${subInfo.sme}</span>` : ''}
+     ${backupBadges}${workerBadges}
+     <span class="badge badge-count">질문 ${group.items.length}건</span>`;
+  document.getElementById('modal-qna-body').innerHTML = group.items.length > 0
+    ? group.items.map((q, i) => `
+        <div class="qna-item">
+          <div class="qna-q">Q${i+1}. ${q.question}</div>
+          ${q.answer ? `<div class="qna-a">A. ${q.answer}</div>` : ''}
+          ${q.review_notes ? `<div class="qna-review">📋 실무자 검토사항: ${q.review_notes}</div>` : ''}
+          ${q.sop_number ? renderSopBadges(q.sop_number, q.sop_name) : ''}
+          ${q.note ? `<div style="font-size:11px;color:#999;margin-top:4px;">📝 ${q.note}</div>` : ''}
+        </div>`).join('')
+    : '<p style="color:#999;text-align:center;padding:20px;">등록된 예상질문이 없습니다.</p>';
+  document.getElementById('modal-qna').classList.add('show');
+}
+
+function showInsModal(group) {
+  document.getElementById('modal-ins-title').textContent = `${group.info.category_name} > ${group.info.sub_item_name}`;
+  document.getElementById('modal-ins-meta').innerHTML =
+    `<span class="badge badge-year">${group.info.inspection_year}</span>
+     <span class="badge badge-org">${group.info.inspection_org}</span>
+     <span class="badge badge-count">질문 ${group.items.length}건</span>`;
+  document.getElementById('modal-ins-body').innerHTML = group.items.map((q, i) => `
+    <div class="qna-item inspection">
+      <div class="qna-q inspection">Q${i+1}. ${q.question}</div>
+      ${q.answer ? `<div class="qna-a">A. ${q.answer}</div>` : ''}
+      ${q.note ? `<div style="font-size:11px;color:#999;margin-top:4px;">📝 ${q.note}</div>` : ''}
+    </div>`).join('');
+  document.getElementById('modal-ins').classList.add('show');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('show'); });
+});
+
+// ============================================================
+// 유틸
+// ============================================================
+function escStr(str) {
+  return (str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// ============================================================
+// 초기 실행
+// ============================================================
+(async () => {
+  categories = await fetchData('category', 'order=sort_order.asc');
+  subItems = await fetchData('sub_item', 'order=created_at.asc');
+  await loadSopList();
+  loadHome();
+})();
+</script>
+</body>
+</html>
